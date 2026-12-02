@@ -142,7 +142,22 @@ fn drain_messages(buf: &mut Vec<u8>, inverted: bool) -> Vec<DataType> {
             Err(
                 rmp_serde::decode::Error::InvalidMarkerRead(ref e)
                 | rmp_serde::decode::Error::InvalidDataRead(ref e),
-            ) if e.kind() == io::ErrorKind::UnexpectedEof => break,
+            ) if e.kind() == io::ErrorKind::UnexpectedEof => {
+                // A frame still arriving has no terminator yet. If one is already buffered,
+                // the head is a misaligned fragment whose bogus length header (e.g. str32)
+                // would otherwise wait for more data forever, so skip past it.
+                match buf.windows(2).position(|w| w == b"\r\n") {
+                    Some(end) => {
+                        buf.drain(..end + 2);
+                    }
+                    None => {
+                        if buf.len() > MAX_PENDING_BYTES {
+                            buf.clear();
+                        }
+                        break;
+                    }
+                }
+            }
             Err(_) => match buf.iter().position(|b| *b == b'\n') {
                 Some(end) => {
                     buf.drain(..=end);
@@ -613,6 +628,28 @@ mod tests {
         let mut buf = [b"\xc1garbage\r\n".as_slice(), SLIDER_FRAME].concat();
         assert_eq!(kinds(&drain_messages(&mut buf, false)), ["slider"]);
         assert!(buf.is_empty());
+    }
+
+    // Joining mid-stream, or the device dropping bytes, can land on a slider value's low
+    // byte that msgpack reads as a str32/map32 header (0xdb, 0xdf, ...), claiming
+    // gigabytes of payload.
+    #[test]
+    fn recovers_when_stream_starts_on_a_long_length_header() {
+        for marker in [0xdbu8, 0xdf, 0xdd, 0xc6, 0xda] {
+            let mut buf = vec![marker];
+            buf.extend_from_slice(b"\xa7slider5\x31\r\n");
+            let mut decoded = Vec::new();
+            for _ in 0..200 {
+                buf.extend_from_slice(SLIDER_FRAME);
+                decoded.extend(drain_messages(&mut buf, false));
+            }
+            assert!(!decoded.is_empty(), "marker {marker:#x} never recovered");
+            assert!(
+                buf.len() <= MAX_PENDING_BYTES,
+                "marker {marker:#x} left {} bytes",
+                buf.len()
+            );
+        }
     }
 
     #[test]
