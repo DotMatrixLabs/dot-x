@@ -56,6 +56,7 @@ The most common defect in this repo is a change that works on the path you teste
 - **Plugins.** Anything crossing the plugin boundary is typed in `plugin-sdk/`. Change the contract and you regenerate types (`npm run generate-types`), update the SDK, and decide per feature whether it is "not supported in plugins".
 - **Reverse states.** If you added a way in, add the way out and the way to see it. Add a mapping, remove a mapping. Enable autostart, disable autostart. A one-way door is a bug.
 - **Docs.** Check whether the change makes the README or `plugin-sdk/` READMEs inaccurate.
+- **Website demo.** The DotMatrixLabs home page has a working copy of the Dot X UI that visitors try in the browser, in the `Frogbyte-io/pond` repo under `apps/storefronts/dotmatrixlabs/app/components/dotx/`. It mirrors the main window (`TopBar.vue`, `Slider.vue`, `ChannelLabel.vue`, `SliderOverview.vue`), the app selector (`AppSelectModal/`, `IconPicker.vue`), settings (`SettingsModal/`, `StatsPanel.vue`) and the theme (`tailwind.config.js`, `styles.css`). If you change how any of these look or what they offer, say so in the PR description so the website can be updated to match.
 
 ## Dev environment
 
