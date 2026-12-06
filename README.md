@@ -8,12 +8,11 @@ Desktop interface for DotMatrixLabs Decker physical volume mixer built with Taur
 
 ## Features
 
-- 🎛️ **Per-app volume control** through physical sliders
-- 🌈 **Control Decker RGB lights**
-- 🎵 **MIDI control** through physical sliders
-- 💡 **Screen brightness adjustment**
-- 🔔 **System tray operation** with auto-start
-- ⬆️ **Automatic updates**
+- **Per-app volume control** through physical sliders
+- **Control Decker RGB lights**
+- **MIDI control** through physical sliders
+- **Screen brightness adjustment**
+- **System tray operation** with auto-start
 
 ## Installation
 
